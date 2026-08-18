@@ -7,12 +7,20 @@ from datetime import datetime
 import json
 from io import BytesIO
 
-from utils import db, models, export
+from utils import db, models, export, backup
 
 app = Flask(__name__, template_folder='templates', static_folder='static')
 
 # Initialize DB on startup
 db.init_db()
+
+
+def _casos_actuales_json():
+    casos = [models.caso_from_db_row(row) for row in db.get_all_casos()]
+    return export.export_json(casos)
+
+
+backup.iniciar_respaldo_periodico(_casos_actuales_json)
 
 @app.route('/')
 def index():
