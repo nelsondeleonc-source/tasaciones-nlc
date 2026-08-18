@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Control de Tasaciones · NLC App</title>
+  <style>
+    :root{
+      --ground:#F1F2EC;--surface:#FFFFFF;--surface-2:#E7EAE0;--rule:#D5D9CB;--ink:#16202E;
+      --muted:#5D6878;--navy:#1F3864;--lima:#B4D334;--lima-ink:#5A7409;--lima-wash:rgba(180,211,52,.22);
+      --st-cero:#B4591C;--st-medio:#B08407;--st-casi:var(--lima-ink);--st-listo:var(--navy);
+      --peligro:#B03A32;--sombra:0 1px 2px rgba(22,32,46,.06), 0 1px 8px rgba(22,32,46,.04);
+      --serif:Cambria,"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+      --sans:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;padding:28px 16px 72px;background:var(--ground);color:var(--ink);font-family:var(--serif);font-size:16px;line-height:1.45}
+    .wrap{max-width:1400px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+    header{border-bottom:3px solid var(--lima);padding-bottom:14px}
+    h1{margin:0;font-size:27px;font-weight:600;letter-spacing:.2px}
+    #resumen{font-family:var(--sans);font-size:13.5px;color:var(--muted);margin-top:7px}
+    #resumen b{color:var(--ink)}
+    .alta,.barra{display:flex;gap:8px;flex-wrap:wrap}
+    input[type=text],input[type=date],input[type=number]{
+      flex:1 1 220px;min-width:0;font-family:var(--serif);font-size:15.5px;color:var(--ink);
+      background:var(--surface);border:1px solid var(--rule);border-radius:9px;padding:11px 13px;box-shadow:var(--sombra);
+    }
+    input::placeholder{color:var(--muted);opacity:.85}
+    input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--lima-ink);outline-offset:2px}
+    button{
+      font-family:var(--sans);font-size:14px;cursor:pointer;color:var(--ink);background:var(--surface);
+      border:1px solid var(--rule);border-radius:9px;padding:11px 15px;box-shadow:var(--sombra);
+    }
+    button:hover{border-color:var(--lima-ink)}
+    .btn-add{background:var(--lima);border-color:var(--lima);color:#1A1D05;font-weight:600}
+    .btn-add:hover{filter:brightness(1.06)}
+    .mini{padding:9px 13px;font-size:13px}
+    h2.sec{
+      font-family:var(--sans);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1.3px;
+      color:var(--muted);margin:12px 0 2px;display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none;
+    }
+    h2.sec .cont{background:var(--surface-2);color:var(--ink);border-radius:20px;padding:1px 9px;font-size:11.5px}
+    h2.sec .flecha{transition:transform .15s;font-size:10px}
+    h2.sec.cerrada .flecha{transform:rotate(-90deg)}
+    .tabla-wrap{overflow-x:auto;overflow-y:hidden;border:1px solid var(--rule);border-radius:10px;box-shadow:var(--sombra)}
+    table.datos{border-collapse:separate;border-spacing:0;width:100%;min-width:1260px;font-family:var(--sans);font-size:13px}
+    table.datos thead th{background:var(--navy);color:#fff;font-weight:600;text-align:left;letter-spacing:.2px;padding:9px 10px;white-space:nowrap;position:sticky;top:0;z-index:3}
+    table.datos th.num,table.datos td.num{text-align:right}
+    table.datos th.centro,table.datos td.centro{text-align:center}
+    table.datos tbody td{padding:6px 8px;border-bottom:1px solid var(--rule);background:var(--surface);vertical-align:middle}
+    table.datos tbody tr:nth-child(even) td{background:var(--surface-2)}
+    table.datos tbody tr.listo td{opacity:.55}
+    table.datos tbody tr.listo input.celda-input{text-decoration:line-through}
+    table.datos th:nth-child(1),table.datos td:nth-child(1){position:sticky;left:0;z-index:2;width:36px}
+    table.datos th:nth-child(2),table.datos td:nth-child(2){position:sticky;left:36px;z-index:2;box-shadow:2px 0 4px rgba(22,32,46,.10)}
+    table.datos thead th:nth-child(1),table.datos thead th:nth-child(2){z-index:4}
+    table.datos tfoot td{background:var(--surface-2);border-top:2px solid var(--rule);padding:8px;font-weight:700}
+    .celda-input{width:100%;border:1px solid transparent;background:transparent;font-family:var(--sans);font-size:13px;color:var(--ink);border-radius:5px;padding:5px 6px}
+    .celda-input:hover{border-color:var(--rule)}
+    .celda-input:focus{outline:none;border-color:var(--lima-ink);background:var(--surface)}
+    input.celda-input.num{text-align:right}
+    .chk{width:17px;height:17px;accent-color:var(--lima);cursor:pointer}
+    .pill{display:inline-block;font-family:var(--sans);font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;color:#fff;white-space:nowrap}
+    .pill.n0{background:var(--st-cero)}.pill.n1{background:var(--st-medio)}.pill.n2{background:var(--st-casi);color:#1A1D05}.pill.listo{background:var(--st-listo)}
+    .pendiente-txt{font-weight:600}
+    .pendiente-txt.pagado{color:var(--lima-ink)}
+    .btn-icono-tabla{background:none;border:none;box-shadow:none;color:var(--muted);font-size:15px;padding:4px 6px;border-radius:6px;cursor:pointer}
+    .btn-icono-tabla:hover{background:var(--surface);color:var(--ink)}
+    .btn-icono-tabla.star.on{color:var(--lima-ink)}
+    .btn-icono-tabla.del:hover{color:var(--peligro)}
+    .vacio{font-size:14.5px;color:var(--muted);font-style:italic;padding:12px 4px}
+    footer{margin-top:8px;padding-top:16px;border-top:1px solid var(--rule);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    footer .nota{flex:1 1 100%;font-family:var(--sans);font-size:12.5px;color:var(--muted);line-height:1.6;max-width:72ch}
+    footer .nota b{color:var(--ink);font-weight:600}
+    .estado{flex:1 1 100%;font-family:var(--sans);font-size:12.5px;min-height:1.2em;color:var(--muted)}
+    .estado.ok{color:var(--lima-ink);font-weight:600}
+    .estado.warn{color:var(--st-cero);font-weight:600}
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Control de Tasaciones · NLC</h1>
+    <div id="resumen"></div>
+  </header>
+
+  <div class="alta">
+    <input type="text" id="nuevoCliente" placeholder="Cliente (ej. Rosa María López)">
+    <input type="text" id="nuevaRef" placeholder="Ubicación / referencia" style="flex:0 1 230px">
+    <input type="text" id="nuevoCoord" placeholder="Coordenadas (lat,lon o UTM)" style="flex:0 1 200px">
+    <button class="btn-add" id="btnAdd">Agregar caso</button>
+  </div>
+
+  <div class="barra">
+    <input type="text" id="buscar" placeholder="Buscar cliente o ubicación…">
+    <button class="mini" id="btnExport">Exportar copia</button>
+    <button class="mini" id="btnImport">Importar</button>
+    <input type="file" id="fileImport" accept=".json" hidden>
+  </div>
+
+  <div>
+    <h2 class="sec" data-sec="pend"><span class="flecha">▾</span> En proceso <span class="cont" id="cPend">0</span></h2>
+    <div id="secPend">
+      <div class="tabla-wrap" id="wrapPend">
+        <table class="datos">
+          <colgroup>
+            <col style="width:36px"><col style="width:168px"><col style="width:140px"><col style="width:110px"><col style="width:108px"><col style="width:108px">
+            <col style="width:62px"><col style="width:62px"><col style="width:62px"><col style="width:76px">
+            <col style="width:108px"><col style="width:108px"><col style="width:108px"><col style="width:62px"><col style="width:38px">
+          </colgroup>
+          <thead>
+            <tr>
+              <th></th><th>Cliente</th><th>Ubicación</th><th>Coordenadas</th><th>Tipo</th><th>Fecha</th>
+              <th class="centro">Anexos</th><th class="centro">Informe</th><th class="centro">Revisión</th><th class="centro">Estado</th>
+              <th class="num">Monto</th><th class="num">Adelanto</th><th class="num">Pendiente</th><th class="centro">Pagado</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="cuerpoPend"></tbody>
+          <tfoot id="pieTotalPend"></tfoot>
+        </table>
+      </div>
+      <div class="vacio" id="vacioPend" style="display:none"></div>
+    </div>
+  </div>
+
+  <div>
+    <h2 class="sec cerrada" data-sec="list"><span class="flecha">▾</span> Completado <span class="cont" id="cList">0</span></h2>
+    <div id="secList" style="display:none">
+      <div class="tabla-wrap" id="wrapList">
+        <table class="datos">
+          <colgroup>
+            <col style="width:36px"><col style="width:168px"><col style="width:140px"><col style="width:110px"><col style="width:108px"><col style="width:108px">
+            <col style="width:62px"><col style="width:62px"><col style="width:62px"><col style="width:76px">
+            <col style="width:108px"><col style="width:108px"><col style="width:108px"><col style="width:62px"><col style="width:38px">
+          </colgroup>
+          <thead>
+            <tr>
+              <th></th><th>Cliente</th><th>Ubicación</th><th>Coordenadas</th><th>Tipo</th><th>Fecha</th>
+              <th class="centro">Anexos</th><th class="centro">Informe</th><th class="centro">Revisión</th><th class="centro">Estado</th>
+              <th class="num">Monto</th><th class="num">Adelanto</th><th class="num">Pendiente</th><th class="centro">Pagado</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="cuerpoList"></tbody>
+          <tfoot id="pieTotalList"></tfoot>
+        </table>
+      </div>
+      <div class="vacio" id="vacioList" style="display:none"></div>
+    </div>
+  </div>
+
+  <footer>
+    <button class="mini" id="btnExportWord">Exportar a Word</button>
+    <button class="mini" id="btnExportExcel">Descargar Excel</button>
+    <button class="mini" id="btnLimpiar">Borrar completados</button>
+    <button class="mini" id="btnVaciar">Vaciar lista</button>
+    <div class="estado" id="estado" role="status"></div>
+    <div class="nota">
+      <b>Exportar a Word</b> baja un <code>.docx</code> real, en horizontal, listo para imprimir.
+      <b>Descargar Excel</b> baja un <code>.xlsx</code> con montos como números reales y columnas ajustadas.
+      <b>Exportar copia</b> — <b>Importar</b>: respaldo JSON para sincronizar PC ↔ celular.
+    </div>
+  </footer>
+</div>
+
+<script>
+(function(){
+  const PASOS = ['anexos', 'informe', 'revision'];
+  let casos = [];
+
+  async function cargar(){
+    try{
+      const resp = await fetch('/api/casos');
+      if(!resp.ok) throw new Error('Server error');
+      casos = await resp.json();
+    }catch(e){ console.error(e); }
+  }
+
+  async function guardar(){
+    // Datos se guardan inmediatamente en cada acción
+  }
+
+  const hechos = c => PASOS.filter(p => c.pasos[p]).length;
+  const cerrado = c => hechos(c) === 3;
+  const esc = s => String(s).replace(/[&<>"]/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+
+  function formatMoney(num){
+    if(!num || num === 0) return "0.00";
+    return num.toLocaleString("es-DO", {minimumFractionDigits:2, maximumFractionDigits:2});
+  }
+
+  function filaTabla(c){
+    const n = hechos(c);
+    const monto = parseFloat(c.pago.monto) || 0;
+    const adelanto = parseFloat(c.pago.adelanto) || 0;
+    const pendiente = Math.max(0, monto - adelanto);
+    const pillClase = cerrado(c) ? "listo" : "n" + n;
+    const pillTxt = cerrado(c) ? "Listo" : (n + "/3");
+
+    const chk = (marcado, attrs) =>
+      '<input type="checkbox" class="chk" ' + attrs + (marcado ? " checked" : "") + '>';
+
+    return '<tr class="' + (cerrado(c) ? "listo" : "") + '">' +
+      '<td class="centro"><button class="btn-icono-tabla star ' + (c.star?"on":"") + '" data-id="'+c.id+'" data-acc="star" aria-label="Destacar">' + (c.star?"★":"☆") + '</button></td>' +
+      '<td><input type="text" class="celda-input" data-id="'+c.id+'" data-campo="cliente" value="'+esc(c.cliente)+'"></td>' +
+      '<td><input type="text" class="celda-input" data-id="'+c.id+'" data-campo="ref" value="'+esc(c.ref)+'"></td>' +
+      '<td><input type="text" class="celda-input" data-id="'+c.id+'" data-campo="coordenadas" value="'+esc(c.coordenadas)+'"><button class="btn-icono-tabla" data-id="'+c.id+'" data-acc="maps" aria-label="Ver en Maps" title="Abrir en Google Maps">📍</button></td>' +
+      '<td><select class="celda-input" data-id="'+c.id+'" data-campo="tipo">' +
+        '<option value="Hipotecario"'+(c.tipo==="Hipotecario"?" selected":"")+'>Hipotecario</option>' +
+        '<option value="Personal"'+(c.tipo==="Personal"?" selected":"")+'>Personal</option>' +
+      '</select></td>' +
+      '<td><input type="date" class="celda-input" data-id="'+c.id+'" data-campo="fecha" value="'+(c.fecha||"")+'"></td>' +
+      '<td class="centro">' + chk(c.pasos.anexos,   'data-id="'+c.id+'" data-paso="anexos"')   + '</td>' +
+      '<td class="centro">' + chk(c.pasos.informe,  'data-id="'+c.id+'" data-paso="informe"')  + '</td>' +
+      '<td class="centro">' + chk(c.pasos.revision, 'data-id="'+c.id+'" data-paso="revision"') + '</td>' +
+      '<td class="centro"><span class="pill '+pillClase+'">'+pillTxt+'</span></td>' +
+      '<td class="num"><input type="number" step="0.01" class="celda-input num" data-id="'+c.id+'" data-campo="monto" value="'+(c.pago.monto!==""?c.pago.monto:"")+'" placeholder="0.00"></td>' +
+      '<td class="num"><input type="number" step="0.01" class="celda-input num" data-id="'+c.id+'" data-campo="adelanto" value="'+(c.pago.adelanto!==""?c.pago.adelanto:"")+'" placeholder="0.00"></td>' +
+      '<td class="num"><span class="pendiente-txt '+(c.pago.pagado?"pagado":"")+'">' +
+        (c.pago.pagado ? "Pagado" : (monto>0 ? formatMoney(pendiente) : "—")) + '</span></td>' +
+      '<td class="centro">' + chk(c.pago.pagado, 'data-id="'+c.id+'" data-acc="pagado"') + '</td>' +
+      '<td class="centro"><button class="btn-icono-tabla del" data-id="'+c.id+'" data-acc="del" aria-label="Eliminar caso">✕</button></td>' +
+    '</tr>';
+  }
+
+  function filaTotales(lista){
+    let m=0, a=0, p=0;
+    lista.forEach(c => {
+      const monto = parseFloat(c.pago.monto) || 0;
+      const adelanto = parseFloat(c.pago.adelanto) || 0;
+      m += monto; a += adelanto;
+      if(!c.pago.pagado) p += Math.max(0, monto - adelanto);
+    });
+    return '<tr><td colspan="9">Totales (' + lista.length + ' caso' + (lista.length===1?"":"s") + ')</td>' +
+      '<td class="num">' + formatMoney(m) + '</td>' +
+      '<td class="num">' + formatMoney(a) + '</td>' +
+      '<td class="num">' + formatMoney(p) + '</td>' +
+      '<td colspan="2"></td></tr>';
+  }
+
+  function renderSeccion(pref, lista, msgVacio){
+    document.getElementById("cuerpo"+pref).innerHTML = lista.map(filaTabla).join("");
+    document.getElementById("pieTotal"+pref).innerHTML = lista.length ? filaTotales(lista) : "";
+    document.getElementById("wrap"+pref).style.display = lista.length ? "" : "none";
+    const vac = document.getElementById("vacio"+pref);
+    vac.textContent = msgVacio;
+    vac.style.display = lista.length ? "none" : "";
+  }
+
+  function pintar(){
+    const q = document.getElementById("buscar").value.trim().toLowerCase();
+    const filtra = c => !q || (c.cliente + " " + c.ref).toLowerCase().includes(q);
+
+    const pend = casos.filter(c => !cerrado(c)).filter(filtra);
+    const list = casos.filter(c =>  cerrado(c)).filter(filtra);
+
+    pend.sort((a,b) => (b.star - a.star) || (hechos(b) - hechos(a)));
+    list.sort((a,b) => new Date(b.cerrado||0) - new Date(a.cerrado||0));
+
+    renderSeccion("Pend", pend, q
+      ? "Ningún caso en proceso coincide con la búsqueda."
+      : (casos.length ? "Nada en proceso." : "Todavía no hay casos. Escribe el cliente arriba y dale a Agregar caso."));
+    renderSeccion("List", list, "Todavía no hay casos terminados.");
+
+    document.getElementById("cPend").textContent = pend.length;
+    document.getElementById("cList").textContent = list.length;
+
+    const enProceso = casos.filter(c => !cerrado(c)).length;
+    const terminados = casos.filter(cerrado).length;
+
+    let totalCobrado = 0, totalAdelanto = 0;
+    casos.forEach(c => {
+      totalCobrado += parseFloat(c.pago.monto) || 0;
+      totalAdelanto += parseFloat(c.pago.adelanto) || 0;
+    });
+
+    let resumenPago = "";
+    if(totalCobrado > 0) resumenPago = " · <b>$" + formatMoney(totalCobrado) + "</b> a cobrar · Adelantado <b>$" + formatMoney(totalAdelanto) + "</b>";
+
+    document.getElementById("resumen").innerHTML =
+      "<b>" + enProceso + "</b> caso" + (enProceso===1?"":"s") + " en proceso · " +
+      terminados + " terminado" + (terminados===1?"":"s") + resumenPago;
+  }
+
+  const buscaCaso = id => casos.find(c => c.id === id);
+
+  document.body.addEventListener("click", async function(ev){
+    const btn = ev.target.closest("[data-acc]");
+    if(btn && (btn.dataset.acc === "star" || btn.dataset.acc === "del" || btn.dataset.acc === "maps")){
+      const c = buscaCaso(btn.dataset.id);
+      if(!c) return;
+      if(btn.dataset.acc === "star"){
+        c.star = !c.star;
+        await fetch(`/api/casos/${c.id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({star:c.star})});
+      }
+      if(btn.dataset.acc === "del"){
+        if(!confirm("¿Eliminar el caso de " + c.cliente + "?")) return;
+        await fetch(`/api/casos/${c.id}`, {method:'DELETE'});
+        casos = casos.filter(x => x.id !== c.id);
+      }
+      if(btn.dataset.acc === "maps"){
+        const coord = c.coordenadas.trim();
+        if(!coord){alert("No hay coordenadas registradas para este caso."); return;}
+        const mapsUrl = 'https://maps.google.com/?q=' + encodeURIComponent(coord);
+        window.open(mapsUrl, '_blank');
+        return;
+      }
+      pintar();
+      return;
+    }
+
+    const sec = ev.target.closest("h2.sec");
+    if(sec){
+      sec.classList.toggle("cerrada");
+      const div = document.getElementById(sec.dataset.sec === "pend" ? "secPend" : "secList");
+      div.style.display = sec.classList.contains("cerrada") ? "none" : "";
+    }
+  });
+
+  document.body.addEventListener("change", async function(ev){
+    const el = ev.target;
+
+    if(el.matches && el.matches('input[type=checkbox][data-paso]')){
+      const c = buscaCaso(el.dataset.id);
+      if(!c) return;
+      c.pasos[el.dataset.paso] = el.checked;
+      const allDone = PASOS.every(p => c.pasos[p]);
+      await fetch(`/api/casos/${c.id}`, {
+        method:'PATCH',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({pasos:c.pasos, cerrado: allDone ? new Date().toISOString() : null})
+      });
+      pintar();
+      return;
+    }
+
+    if(el.matches && el.matches('input[type=checkbox][data-acc="pagado"]')){
+      const c = buscaCaso(el.dataset.id);
+      if(!c) return;
+      c.pago.pagado = el.checked;
+      await fetch(`/api/casos/${c.id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({pago:c.pago})});
+      pintar();
+      return;
+    }
+
+    const sel = el.closest && el.closest("select[data-campo]");
+    if(sel){
+      const c = buscaCaso(sel.dataset.id);
+      if(!c) return;
+      c[sel.dataset.campo] = sel.value;
+      await fetch(`/api/casos/${c.id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({[sel.dataset.campo]:sel.value})});
+      pintar();
+      return;
+    }
+
+    const fec = el.closest && el.closest("input[type='date']");
+    if(fec && fec.dataset.campo === "fecha"){
+      const c = buscaCaso(fec.dataset.id);
+      if(!c) return;
+      c.fecha = fec.value;
+      await fetch(`/api/casos/${c.id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({fecha:fec.value})});
+      pintar();
+    }
+  });
+
+  document.body.addEventListener("blur", async function(ev){
+    const el = ev.target;
+    if(!el.dataset || !el.dataset.campo) return;
+    const c = buscaCaso(el.dataset.id);
+    if(!c) return;
+    const campo = el.dataset.campo;
+
+    if(campo === "cliente" || campo === "ref" || campo === "coordenadas"){
+      const txt = el.value.trim();
+      if(campo === "cliente" && !txt){ pintar(); return; }
+      c[campo] = txt;
+      await fetch(`/api/casos/${c.id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({[campo]:txt})});
+      pintar();
+      return;
+    }
+
+    if(campo === "monto" || campo === "adelanto"){
+      const num = el.value.trim() ? parseFloat(el.value) : 0;
+      c.pago[campo] = num;
+      await fetch(`/api/casos/${c.id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({pago:c.pago})});
+      pintar();
+    }
+  }, true);
+
+  document.body.addEventListener("keydown", function(ev){
+    if(ev.key === "Enter" && ev.target.tagName === "INPUT" && ev.target.dataset && ev.target.dataset.campo){
+      ev.preventDefault(); ev.target.blur();
+    }
+  });
+
+  async function agregar(){
+    const ci = document.getElementById("nuevoCliente");
+    const ri = document.getElementById("nuevaRef");
+    const cdi = document.getElementById("nuevoCoord");
+    const nombre = ci.value.trim();
+    if(!nombre){ ci.focus(); return; }
+    const resp = await fetch('/api/casos', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({cliente:nombre, ref:ri.value.trim(), coordenadas:cdi.value.trim()})
+    });
+    if(resp.ok){
+      const newCaso = await resp.json();
+      casos.unshift(newCaso);
+      ci.value = ""; ri.value = ""; cdi.value = ""; ci.focus();
+      pintar();
+    }
+  }
+
+  document.getElementById("btnAdd").addEventListener("click", agregar);
+  ["nuevoCliente","nuevaRef","nuevoCoord"].forEach(id =>
+    document.getElementById(id).addEventListener("keydown", e => { if(e.key === "Enter") agregar(); }));
+
+  document.getElementById("buscar").addEventListener("input", pintar);
+
+  document.getElementById("btnLimpiar").addEventListener("click", async function(){
+    const n = casos.filter(cerrado).length;
+    if(!n) return;
+    if(!confirm("¿Borrar los " + n + " casos terminados?")) return;
+    await fetch('/api/delete-completed', {method:'POST'});
+    await cargar();
+    pintar();
+  });
+
+  document.getElementById("btnVaciar").addEventListener("click", async function(){
+    if(!casos.length) return;
+    if(!confirm("Esto borra los " + casos.length + " casos. ¿Vaciar?")) return;
+    await fetch('/api/clear-all', {method:'POST'});
+    casos = [];
+    pintar();
+  });
+
+  function estado(msg, tipo){
+    const el = document.getElementById("estado");
+    el.textContent = msg;
+    el.className = "estado" + (tipo ? " " + tipo : "");
+    clearTimeout(estado._t);
+    if(msg) estado._t = setTimeout(() => { el.textContent = ""; el.className = "estado"; }, 5000);
+  }
+
+  document.getElementById("btnExportWord").addEventListener("click", async function(){
+    if(!casos.length){ estado("No hay casos que exportar.", "warn"); return; }
+    try{
+      const resp = await fetch('/api/export/word', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({})});
+      if(resp.ok){
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `tasaciones-${new Date().toISOString().slice(0,10)}.docx`;
+        a.click();
+        URL.revokeObjectURL(url);
+        estado("Descargado Word.", "ok");
+      }
+    }catch(e){ estado("Error: " + e.message, "warn"); }
+  });
+
+  document.getElementById("btnExportExcel").addEventListener("click", async function(){
+    if(!casos.length){ estado("No hay casos que exportar.", "warn"); return; }
+    try{
+      const resp = await fetch('/api/export/excel', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({})});
+      if(resp.ok){
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `tasaciones-${new Date().toISOString().slice(0,10)}.xlsx`;
+        a.click();
+        URL.revokeObjectURL(url);
+        estado("Descargado Excel.", "ok");
+      }
+    }catch(e){ estado("Error: " + e.message, "warn"); }
+  });
+
+  document.getElementById("btnExport").addEventListener("click", async function(){
+    try{
+      const resp = await fetch('/api/export/json', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({})});
+      if(resp.ok){
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `tasaciones-${new Date().toISOString().slice(0,10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        estado("Exportado JSON — sincroniza en otro equipo con Importar.", "ok");
+      }
+    }catch(e){ estado("Error: " + e.message, "warn"); }
+  });
+
+  document.getElementById("btnImport").addEventListener("click", () =>
+    document.getElementById("fileImport").click());
+
+  document.getElementById("fileImport").addEventListener("change", async function(ev){
+    const f = ev.target.files[0];
+    if(!f) return;
+    const fr = new FileReader();
+    fr.onload = async function(){
+      try{
+        const arr = JSON.parse(fr.result);
+        if(!Array.isArray(arr)) throw new Error("No es un array");
+        if(!confirm("Esto reemplaza los " + casos.length + " casos actuales por los " + arr.length + " del archivo. ¿Seguir?")) return;
+        await fetch('/api/import/json', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({casos:arr})
+        });
+        await cargar();
+        pintar();
+        estado("Importados " + arr.length + " casos.", "ok");
+      }catch(e){ alert("Error: " + e.message); }
+    };
+    fr.readAsText(f);
+    ev.target.value = "";
+  });
+
+  cargar().then(() => pintar());
+})();
+</script>
+
+</body>
+</html>
