@@ -2,3 +2,4 @@ tasaciones.db
 __pycache__/
 *.pyc
 .venv/
+skills/dynamic/
